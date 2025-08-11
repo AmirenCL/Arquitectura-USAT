@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Malla Curricular Interactiva - Arquitectura (USAT)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --muted: #8b95a1;
+    --accent: #7bb7a8;
+    --accent-2: #c6e7dd;
+    --locked: #e9eef2;
+    --ok: #bfe7d1;
+    --danger: #ffd6d6;
+    --glass: rgba(255,255,255,0.6);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  body{
+    margin: 0;
+    padding: 28px;
+    background: linear-gradient(180deg,var(--bg), #eef4f7 60%);
+    color: #24343b;
+  }
+
+  header{
+    display:flex;
+    gap:16px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  h1{
+    margin:0;
+    font-size:20px;
+    font-weight:700;
+  }
+  p.lead{ margin:0; color:var(--muted); font-size:13px }
+
+  .controls{
+    margin-left:auto;
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .btn{
+    background:var(--card);
+    border:1px solid #e1e8ec;
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    box-shadow: 0 2px 6px rgba(19, 40, 51, 0.04);
+  }
+  .btn-danger{ background: linear-gradient(180deg,#fff,#fff); border-color:#ffd6d6; color:#b23b3b}
+
+  .wrap{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap:18px;
+  }
+
+  @media (max-width:1200px){ .wrap{ grid-template-columns: repeat(3,1fr); } }
+  @media (max-width:720px){ .wrap{ grid-template-columns: repeat(2,1fr); } }
+
+  .column{
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), var(--glass));
+    border-radius:12px;
+    padding:12px;
+    border:1px solid rgba(30,60,60,0.04);
+    min-height: 160px;
+  }
+  .col-title{
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .col-title .badge{
+    background:var(--accent-2);
+    color: #0b3a34;
+    padding:4px 8px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+  }
+
+  .subject{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px;
+    margin-bottom:8px;
+    border-radius:8px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition: all 150ms ease;
+    background: linear-gradient(90deg, rgba(255,255,255,0.6), rgba(250,251,252,0.9));
+  }
+  .subject:hover{ transform: translateY(-3px); box-shadow: 0 6px 16px rgba(16,42,50,0.06); }
+
+  .dot{
+    width:14px; height:14px; border-radius:50%; flex:0 0 14px;
+    border:2px solid rgba(255,255,255,0.6);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .dot.locked{ background: linear-gradient(180deg,#f0f4f8,#e9eef2); border:1px solid #d8e1e9; }
+  .dot.ok{ background: linear-gradient(180deg,#aee1c2,#7ccf9e); }
+  .dot.open{ background: linear-gradient(180deg,#fff0b3,#ffe39b); }
+
+  .subject .meta{
+    display:flex;
+    flex-direction:column;
+  }
+  .subject .name{ font-weight:600; font-size:14px; line-height:1.1; color:#163238; }
+  .subject .prereq{ font-size:12px; color:var(--muted); margin-top:3px;}
+
+  .subject.locked{
+    opacity:0.72;
+    cursor:not-allowed;
+    transform:none;
+    box-shadow:none;
+    background: linear-gradient(180deg,#fafcfd,#f3f6f8);
+  }
+
+  /* tooltip */
+  .tooltip{
+    position:relative;
+  }
+  .tooltip[data-tooltip]:hover::after{
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 110%;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #1e3440;
+    color: #fff;
+    padding:8px 10px;
+    border-radius:8px;
+    white-space:nowrap;
+    font-size:12px;
+    box-shadow: 0 6px 16px rgba(16,42,50,0.25);
+    z-index:30;
+  }
+
+  footer{
+    margin-top:18px;
+    color:var(--muted);
+    font-size:13px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+
+  .stats{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    color:#274a43;
+    font-weight:600;
+  }
+
+  .hint{
+    font-size:12px; color:var(--muted);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Malla Curricular Interactiva — Arquitectura (USAT)</h1>
+    <p class="lead">Haz clic en una materia para marcarla como aprobada. Las materias con prerrequisitos se desbloquean automáticamente.</p>
+  </div>
+
+  <div class="controls">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+      <input type="checkbox" id="simulate179" /> Simular tener 179 créditos
+    </label>
+    <button class="btn" id="exportBtn" title="Exportar progreso">Exportar</button>
+    <button class="btn btn-danger" id="resetBtn" title="Borrar progreso">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap" id="grid"></div>
+</main>
+
+<footer>
+  <div class="stats" id="stats">
+    Aprobadas: 0 / 0
+  </div>
+  <div class="hint">Progreso guardado localmente en tu navegador.</div>
+</footer>
+
+<script>
+/* --- Datos de la malla --- */
+const curriculum = [
+  { cycle: "Primer Ciclo", items: [
+    { id: "ct_rb", name: "Comprensión de textos y redacción básica", prereqs: [] },
+    { id: "cd_dig", name: "Desarrollo de competencias digitales", prereqs: [] },
+    { id: "dibujo_bas", name: "Dibujo Básico", prereqs: [] },
+    { id: "espacio_arq", name: "Espacio Arquitectónico", prereqs: [] },
+    { id: "estrat_auto", name: "Estrategias para el aprendizaje autónomo", prereqs: [] },
+    { id: "geomet_desc", name: "Geometría Descriptiva", prereqs: [] },
+    { id: "mat_bas", name: "Matemática Básica", prereqs: [] },
+  ]},
+
+  { cycle: "Segundo Ciclo", items: [
+    { id: "comp_red", name: "Comprensión y redacción de textos académicos", prereqs: ["ct_rb"] },
+    { id: "dibujo_proj_bas", name: "Dibujo del proyecto básico", prereqs: ["dibujo_bas"] },
+    { id: "ecol_des", name: "Ecología y desarrollo sostenible", prereqs: [] },
+    { id: "edif_func", name: "Edificio y función", prereqs: ["espacio_arq"] },
+    { id: "fis_est", name: "Física Estática", prereqs: ["mat_bas"] },
+    { id: "fund_urb", name: "Fundamentos Urbanos", prereqs: ["ct_rb"] },
+    { id: "mat_arq", name: "Matemática para arquitectos", prereqs: ["mat_bas"] },
+  ]},
+
+  { cycle: "Tercer Ciclo", items: [
+    { id: "edif_lugar", name: "Edificio y lugar", prereqs: ["edif_func"] },
+    { id: "esp_publico", name: "Espacio Público", prereqs: ["fund_urb"] },
+    { id: "filosofia", name: "Filosofía", prereqs: [] },
+    { id: "fund_estruc", name: "Fundamentos estructurales", prereqs: ["fis_est"] },
+    { id: "sist_pas", name: "Sistemas pasivos de acondicionamiento ambiental", prereqs: ["edif_func"] },
+    { id: "topografia", name: "Topografía", prereqs: ["dibujo_proj_bas"] },
+    { id: "vanguardias", name: "Vanguardias y arquitectura contemporánea", prereqs: [] },
+  ]},
+
+  { cycle: "Cuarto Ciclo", items: [
+    { id: "acustica", name: "Acústica", prereqs: [] },
+    { id: "antrop_filo", name: "Antropología Filosófica", prereqs: ["filosofia"] },
+    { id: "ciudad_paisaje", name: "Ciudad y paisaje", prereqs: ["esp_publico"] },
+    { id: "dibujo_2d", name: "Dibujo computarizado en 2D", prereqs: [] },
+    { id: "dis_elem_estr", name: "Diseño de elementos estructurales", prereqs: ["fund_estruc"] },
+    { id: "edif_esp_colect", name: "Edificio y espacio colectivo", prereqs: ["edif_lugar"] },
+    { id: "hist_ant", name: "Historia de la arquitectura desde civilizaciones antiguas al paleocristiano", prereqs: [] },
+  ]},
+
+  { cycle: "Quinto Ciclo", items: [
+    { id: "ciudad_terr", name: "Ciudad y territorio", prereqs: [] },
+    { id: "const_alba", name: "Construcción en albañilería", prereqs: [] },
+    { id: "dibujo_3d", name: "Dibujo computarizado en 3D", prereqs: ["dibujo_2d"] },
+    { id: "dis_sist_estr", name: "Diseño de sistemas estructurales", prereqs: ["dis_elem_estr"] },
+    { id: "edif_esp_pub", name: "Edificio y espacio público", prereqs: ["edif_esp_colect"] },
+    { id: "etica", name: "Ética", prereqs: ["antrop_filo"] },
+    { id: "hist_ren", name: "Historia de la arquitectura desde renacimiento-revolución industrial", prereqs: [] },
+  ]},
+
+  { cycle: "Sexto Ciclo", items: [
+    { id: "ciud_ter_amb", name: "Ciudad, territorio y ambiente", prereqs: [] },
+    { id: "const_conc", name: "Construcción en concreto", prereqs: [] },
+    { id: "edif_calle", name: "Edificio y calle", prereqs: ["edif_esp_pub"] },
+    { id: "fe_cult", name: "Fe y cultura", prereqs: ["etica"] },
+    { id: "fotografia", name: "Fotografía", prereqs: ["edif_esp_colect"] },
+    { id: "repr_proj", name: "Representación del proyecto", prereqs: ["edif_esp_colect"] },
+    { id: "seminario_peru_pre", name: "Seminario de arquitectura peruana-prehispánica y colonial", prereqs: [] },
+  ]},
+
+  { cycle: "Séptimo Ciclo", items: [
+    { id: "const_mad_acero", name: "Construcción en madera y acero", prereqs: [] },
+    { id: "edif_sector", name: "Edificio y sector", prereqs: ["edif_calle"] },
+    { id: "escultura", name: "Escultura", prereqs: [] },
+    { id: "investig_arq", name: "Investigación en arquitectura", prereqs: ["edif_calle"] },
+    { id: "moral_cat", name: "Moral Católica", prereqs: ["fe_cult"] },
+    { id: "pintura", name: "Pintura", prereqs: [] },
+    { id: "produccion_dig", name: "Producción Digital", prereqs: [] },
+    { id: "seminario_peru_rep", name: "Seminario de arquitectura peruana-republicana y moderna", prereqs: [] },
+  ]},
+
+  { cycle: "Octavo Ciclo", items: [
+    { id: "dis_interior", name: "Diseño de interiores", prereqs: [] },
+    { id: "doctrina_iglesia", name: "Doctrina social de la iglesia", prereqs: ["moral_cat"] },
+    { id: "edif_ciudad", name: "Edificio y ciudad", prereqs: ["edif_sector"] },
+    { id: "inst_elec", name: "Instalaciones Eléctricas", prereqs: [] },
+    { id: "inst_sanit", name: "Instalaciones Sanitarias", prereqs: [] },
+    { id: "invest_proj_arq", name: "Investigación para el proyecto arquitectónico", prereqs: ["edif_sector"] },
+    { id: "proj_tesis", name: "Proyecto de tesis", prereqs: ["investig_arq"] },
+    { id: "repr_arq", name: "Representación arquitectónica", prereqs: [] },
+  ]},
+
+  { cycle: "Noveno Ciclo", items: [
+    { id: "const_bambu", name: "Construcción en bambú", prereqs: [] },
+    { id: "met_prep", name: "Metrados y presupuestos", prereqs: ["inst_sanit", "inst_elec"] },
+    { id: "proj_final_ante", name: "Proyecto final de carrera-Anteproyecto", prereqs: ["edif_ciudad", "invest_proj_arq"] },
+    { id: "restauracion", name: "Restauración", prereqs: [] },
+    { id: "seminario_hist", name: "Seminario de historia de la arquitectura", prereqs: ["__CRED_179__"] },
+    { id: "seminario_tesis_i", name: "Seminario de tesis I", prereqs: ["proj_tesis", "edif_ciudad"] },
+    { id: "seminario_urbanismo", name: "Seminario de urbanismo", prereqs: ["ciud_ter_amb"] },
+  ]},
+
+  { cycle: "Décimo Ciclo", items: [
+    { id: "analisis_proj", name: "Análisis del proyecto arquitectónico", prereqs: [] },
+    { id: "deontologia", name: "Deontología", prereqs: ["doctrina_iglesia"] },
+    { id: "proj_final_proy", name: "Proyecto final de carrera-Proyecto", prereqs: ["proj_final_ante"] },
+    { id: "residencia_gest", name: "Residencia y gestión de obra", prereqs: [] },
+    { id: "seminario_const", name: "Seminario de construcción", prereqs: ["met_prep"] },
+    { id: "seminario_teoria_dis", name: "Seminario de teoría y diseño", prereqs: ["proj_final_ante"] },
+    { id: "seminario_tesis_ii", name: "Seminario de tesis II", prereqs: ["seminario_tesis_i"] },
+  ]},
+];
+
+/* --- Estado: aprobado = Set de ids --- */
+const STORAGE_KEY = "malla_arq_usat_v1";
+let approved = new Set();
+let simulate179 = false;
+
+/* --- Utiles --- */
+function saveState(){
+  const arr = Array.from(approved);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({approved:arr, simulate179}));
+}
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{
+      const obj = JSON.parse(raw);
+      approved = new Set(obj.approved || []);
+      simulate179 = !!obj.simulate179;
+      document.getElementById("simulate179").checked = simulate179;
+    }catch(e){ approved = new Set(); simulate179=false; }
+  }
+}
+
+/* --- Construcción visual --- */
+const grid = document.getElementById("grid");
+
+function buildGrid(){
+  grid.innerHTML = "";
+  curriculum.forEach(group=>{
+    const col = document.createElement("div");
+    col.className = "column";
+    const title = document.createElement("div");
+    title.className = "col-title";
+    title.innerHTML = `<span class="badge">${group.cycle.split(" ")[0]}</span> <div style="margin-left:6px">${group.cycle}</div>`;
+    col.appendChild(title);
+
+    group.items.forEach(item=>{
+      const s = document.createElement("div");
+      s.className = "subject";
+      s.dataset.id = item.id;
+
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      s.appendChild(dot);
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = item.name;
+      const pre = document.createElement("div");
+      pre.className = "prereq";
+      if(item.prereqs && item.prereqs.length) {
+        // show short indication
+        const prnames = item.prereqs.map(pid => getNameById(pid)).filter(Boolean);
+        pre.textContent = "Requisito: " + prnames.join(", ");
+      } else {
+        pre.textContent = "Sin requisito";
+      }
+      meta.appendChild(name);
+      meta.appendChild(pre);
+
+      s.appendChild(meta);
+
+      // tooltip wrapper
+      s.classList.add("tooltip");
+
+      // click handler
+      s.addEventListener("click", (ev)=>{
+        ev.stopPropagation();
+        toggleSubject(item.id);
+      });
+
+      col.appendChild(s);
+    });
+
+    grid.appendChild(col);
+  });
+  refreshUI();
+}
+
+function getNameById(id){
+  if(!id) return null;
+  // special code for credits
+  if(id === "__CRED_179__") return "Tener 179 créditos aprobados";
+  for(const g of curriculum){
+    for(const it of g.items){
+      if(it.id === id) return it.name;
+    }
+  }
+  return null;
+}
+
+/* --- Reglas de desbloqueo --- */
+function isUnlocked(id){
+  // find item
+  const item = findItemById(id);
+  if(!item) return false;
+  const prereqs = item.prereqs || [];
+  if(prereqs.length === 0) return true;
+  // each prereq must be approved
+  for(const p of prereqs){
+    if(p === "__CRED_179__"){
+      if(!simulate179) return false;
+    } else {
+      if(!approved.has(p)) return false;
+    }
+  }
+  return true;
+}
+
+function findItemById(id){
+  for(const g of curriculum){
+    for(const it of g.items){
+      if(it.id === id) return it;
+    }
+  }
+  return null;
+}
+
+/* --- Toggle aprobar --- */
+function toggleSubject(id){
+  // if locked, show tooltip but don't allow
+  if(!isUnlocked(id)){
+    // small vibration? show visual cue
+    const el = document.querySelector(`.subject[data-id="${id}"]`);
+    if(el){
+      el.classList.add("locked");
+      setTimeout(()=>el.classList.remove("locked"),320);
+    }
+    return;
+  }
+  if(approved.has(id)){
+    approved.delete(id);
+  } else {
+    approved.add(id);
+  }
+  saveState();
+  refreshUI();
+}
+
+/* --- UI Refresh --- */
+function refreshUI(){
+  // update each subject element
+  const subjEls = document.querySelectorAll(".subject");
+  subjEls.forEach(el=>{
+    const id = el.dataset.id;
+    const item = findItemById(id);
+    const dot = el.querySelector(".dot");
+    // locked?
+    if(!isUnlocked(id)){
+      el.classList.add("locked");
+      el.dataset.tooltip = missingFor(id);
+      dot.className = "dot locked";
+    } else {
+      el.classList.remove("locked");
+      el.dataset.tooltip = ""; // remove tooltip when unlocked
+      if(approved.has(id)){
+        el.classList.add("approved");
+        dot.className = "dot ok";
+      } else {
+        el.classList.remove("approved");
+        dot.className = "dot open";
+      }
+    }
+    // ensure prereq row text is visible (already)
+  });
+
+  // stats
+  const total = Array.from(document.querySelectorAll(".subject")).length;
+  const apro = approved.size;
+  document.getElementById("stats").textContent = `Aprobadas: ${apro} / ${total}`;
+}
+
+function missingFor(id){
+  const item = findItemById(id);
+  if(!item) return "";
+  const miss = [];
+  (item.prereqs || []).forEach(p=>{
+    if(p === "__CRED_179__"){
+      if(!simulate179) miss.push("Tener 179 créditos aprobados");
+    } else {
+      const name = getNameById(p) || p;
+      if(!approved.has(p)) miss.push(name);
+    }
+  });
+  if(miss.length === 0) return "";
+  return "Falta: " + miss.join(", ");
+}
+
+/* --- Init / events --- */
+document.getElementById("simulate179").addEventListener("change",(e)=>{
+  simulate179 = e.target.checked;
+  saveState();
+  refreshUI();
+});
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(confirm("Borrar progreso guardado en este navegador?")){
+    localStorage.removeItem(STORAGE_KEY);
+    approved = new Set();
+    simulate179 = false;
+    document.getElementById("simulate179").checked = false;
+    refreshUI();
+  }
+});
+
+document.getElementById("exportBtn").addEventListener("click", ()=>{
+  const data = { approved: Array.from(approved), simulate179, timestamp: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "malla_progreso.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* --- Load and run --- */
+loadState();
+buildGrid();
+
+</script>
+</body>
+</html>
